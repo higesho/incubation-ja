@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define VERSION_STR "1.0"
+#define VERSION_STR "1.1"
 
 /* ---------------- 本物の dplayx への素通し ---------------- */
 static HMODULE g_real;
