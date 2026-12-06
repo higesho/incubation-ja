@@ -5,7 +5,7 @@ GOG.com 版「Battle Isle Incubation」を日本語で遊べるようにする�
 開発元・販売元とは関係ありません。
 
 - サイト（紹介・入れ方）: https://higesho.github.io/incubation-ja/
-- ダウンロード: [リリース](https://github.com/higesho/incubation-ja/releases/latest) の `Incubation_JP.zip`
+- ダウンロード: [Incubation_JP.zip](https://github.com/higesho/incubation-ja/releases/latest/download/Incubation_JP.zip)（[リリースの一覧](https://github.com/higesho/incubation-ja/releases)）
 - 日本語化プロジェクトの一覧: https://higesho.github.io/ja/
 
 ## 入れ方
