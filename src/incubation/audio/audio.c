@@ -4,6 +4,7 @@
  * ゲームは CD の音楽を MCI（cdaudio）で鳴らす。この DLL は cdaudio の命令だけを受け持ち、
  * ゲームのフォルダの music\ にある曲（audio.dll なら ArackNN.ogg、sound.dll なら TrackNN.ogg）を
  * libvorbisfile-3.dll で読んで waveOut で鳴らす。それ以外の関数はすべて Windows の winmm.dll へ渡す。
+ * あわせて、本編・追加作戦の切り替えと、256 色の画面の互換モードを受け持つ（下の「起動の直し」）。
  *
  * MIT License
  */
@@ -341,6 +342,153 @@ MCIERROR WINAPI my_mciSendCommandA(MCIDEVICEID id, UINT msg, DWORD_PTR flags, DW
     return f ? f(id, msg, flags, param) : MCIERR_INTERNAL;
 }
 
+/* ---------------- 起動の直し ----------------
+ * GOG 版 Incubation.exe（Ver.1.52）のときだけ働く。
+ * 1. 本編・追加作戦の切り替え: 起動の引数に -addon / -base があれば、exe の 0x438a19 の
+ *    1 バイト（追加作戦 EB / 本編 75）をメモリ上で書き換える（ファイルは書き換えない）。
+ *    引数は空白で消してからゲームに渡す。どちらも無ければ exe のままにする。
+ * 2. 256 色の画面: ゲームは全画面を 256 色で開く。いまの Windows ではこの画面モードは
+ *    互換モード DWM8And16BitMitigation が付いていないと通らず、ゲームは何も出さずに終わる。
+ *    付いていなければ、付けて自分を起動し直し、その終わりを待つ。exe のフォルダに
+ *    ddraw.dll（画面を描き直す別の仕組み）があるときは何もしない。
+ */
+#define MODE_ADDR 0x438a19
+#define COMPAT_LAYER "DWM8And16BitMitigation"
+static char *g_cmd_orig;
+static void (WINAPI *real_GetStartupInfoA)(LPSTARTUPINFOA);
+
+static int is_incubation(void)
+{
+    __try {
+        const BYTE *m = (const BYTE *)MODE_ADDR;
+        if (m[0] != 0xEB && m[0] != 0x75) return 0;
+        if (memcmp((const void *)(MODE_ADDR - 6), "\x83\xf8\xff\x89\x45\x00", 6)) return 0;
+        if (memcmp((const void *)0x4c605c, "English", 8)) return 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return 0;
+    }
+    return 1;
+}
+
+/* 引数 word（-addon など）を探して空白で消す。あれば 1 */
+static int take_arg(char *cl, const char *word)
+{
+    size_t n = strlen(word);
+    for (char *p = cl; *p; p++) {
+        if ((p == cl || p[-1] == ' ' || p[-1] == '\t') && _strnicmp(p, word, n) == 0 &&
+            (p[n] == 0 || p[n] == ' ' || p[n] == '\t')) {
+            memset(p, ' ', n);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void set_mode(BYTE v)
+{
+    DWORD old;
+    if (!VirtualProtect((void *)MODE_ADDR, 1, PAGE_EXECUTE_READWRITE, &old)) return;
+    *(BYTE *)MODE_ADDR = v;
+    VirtualProtect((void *)MODE_ADDR, 1, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), (void *)MODE_ADDR, 1);
+}
+
+static void *hook_iat(HMODULE mod, const char *dll, const char *func, void *repl)
+{
+    BYTE *b = (BYTE *)mod;
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(b + ((IMAGE_DOS_HEADER *)b)->e_lfanew);
+    IMAGE_DATA_DIRECTORY dd = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+    if (!dd.VirtualAddress) return NULL;
+    for (IMAGE_IMPORT_DESCRIPTOR *d = (IMAGE_IMPORT_DESCRIPTOR *)(b + dd.VirtualAddress); d->Name; d++) {
+        if (_stricmp((char *)(b + d->Name), dll)) continue;
+        IMAGE_THUNK_DATA *ot = (IMAGE_THUNK_DATA *)(b + (d->OriginalFirstThunk ? d->OriginalFirstThunk : d->FirstThunk));
+        IMAGE_THUNK_DATA *ft = (IMAGE_THUNK_DATA *)(b + d->FirstThunk);
+        for (; ot->u1.AddressOfData; ot++, ft++) {
+            if (IMAGE_SNAP_BY_ORDINAL(ot->u1.Ordinal)) continue;
+            IMAGE_IMPORT_BY_NAME *ibn = (IMAGE_IMPORT_BY_NAME *)(b + ot->u1.AddressOfData);
+            if (strcmp((char *)ibn->Name, func)) continue;
+            DWORD old;
+            void *prev = (void *)ft->u1.Function;
+            VirtualProtect(&ft->u1.Function, 4, PAGE_READWRITE, &old);
+            ft->u1.Function = (DWORD)repl;
+            VirtualProtect(&ft->u1.Function, 4, old, &old);
+            return prev;
+        }
+    }
+    return NULL;
+}
+
+static int has_ddraw_wrapper(void)
+{
+    char p[MAX_PATH];
+    DWORD n = GetModuleFileNameA(NULL, p, MAX_PATH);
+    if (!n || n >= MAX_PATH) return 0;
+    char *s = strrchr(p, '\\');
+    if (!s || (s - p) + 11 >= MAX_PATH) return 0;
+    lstrcpyA(s + 1, "ddraw.dll");
+    DWORD a = GetFileAttributesA(p);
+    return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+static void relaunch_with_compat(void)
+{
+    char cur[1024];
+    DWORD n = GetEnvironmentVariableA("__COMPAT_LAYER", cur, sizeof cur);
+    if (n >= sizeof cur) return;
+    if (n) {
+        for (char *p = cur; *p; p++)
+            if (_strnicmp(p, COMPAT_LAYER, sizeof COMPAT_LAYER - 1) == 0) return;
+    }
+    if (GetEnvironmentVariableA("INCJP_RELAUNCHED", NULL, 0)) return;
+    if (has_ddraw_wrapper() || !g_cmd_orig) return;
+    char exe[MAX_PATH];
+    DWORD el = GetModuleFileNameA(NULL, exe, MAX_PATH);
+    if (!el || el >= MAX_PATH) return;
+    char layer[1024 + 64];
+    if (n) wsprintfA(layer, "%s %s", cur, COMPAT_LAYER);
+    else lstrcpyA(layer, COMPAT_LAYER);
+    SetEnvironmentVariableA("__COMPAT_LAYER", layer);
+    SetEnvironmentVariableA("INCJP_RELAUNCHED", "1");
+    STARTUPINFOA si;
+    PROCESS_INFORMATION pi;
+    memset(&si, 0, sizeof si);
+    si.cb = sizeof si;
+    real_GetStartupInfoA(&si);
+    si.lpReserved = NULL;
+    if (!CreateProcessA(exe, g_cmd_orig, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) {
+        /* 起動し直せなければ、元のまま続ける */
+        SetEnvironmentVariableA("__COMPAT_LAYER", n ? cur : NULL);
+        SetEnvironmentVariableA("INCJP_RELAUNCHED", NULL);
+        return;
+    }
+    CloseHandle(pi.hThread);
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    DWORD code = 0;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hProcess);
+    ExitProcess(code);
+}
+
+/* 起動の初め（DLL の読み込みが済んだ後、WinMain の前）に呼ばれる */
+static void WINAPI my_GetStartupInfoA(LPSTARTUPINFOA si)
+{
+    static LONG once;
+    if (InterlockedExchange(&once, 1) == 0) relaunch_with_compat();
+    real_GetStartupInfoA(si);
+}
+
+static void setup_game(void)
+{
+    char *cl = GetCommandLineA();
+    size_t len = strlen(cl);
+    g_cmd_orig = (char *)HeapAlloc(GetProcessHeap(), 0, len + 1);
+    if (g_cmd_orig) memcpy(g_cmd_orig, cl, len + 1);
+    if (take_arg(cl, "-addon")) set_mode(0xEB);
+    else if (take_arg(cl, "-base")) set_mode(0x75);
+    g_prefix = *(const BYTE *)MODE_ADDR == 0xEB ? "Arack" : "Track";
+    real_GetStartupInfoA = hook_iat(GetModuleHandleA(NULL), "KERNEL32.dll", "GetStartupInfoA", my_GetStartupInfoA);
+}
+
 BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID r)
 {
     if (reason == DLL_PROCESS_ATTACH) {
@@ -352,10 +500,11 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID r)
         if (n && n < MAX_PATH) {
             char *s = strrchr(p, '\\');
             const char *name = s ? s + 1 : p;
-            /* sound.dll は本編の曲、audio.dll は追加作戦の曲 */
+            /* sound.dll は本編の曲、audio.dll は追加作戦の曲（Incubation.exe なら下で決め直す） */
             if (_strnicmp(name, "sound", 5) == 0) g_prefix = "Track";
             if (s) { s[1] = 0; lstrcpynA(g_dir, p, MAX_PATH); }
         }
+        if (is_incubation()) setup_game();
     } else if (reason == DLL_PROCESS_DETACH && !r) {
         stop_play();
     }
