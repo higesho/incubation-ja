@@ -10,14 +10,14 @@ GOG.com 版「Battle Isle Incubation」を日本語で遊べるようにする�
 
 ## 入れ方
 
-1. `Incubation_JP.zip` の中の `DPLAYX.dll` を、ゲームのフォルダ（`Incubation.exe` があるフォルダ）に置きます。
+1. `Incubation_JP.zip` の中の 4 つのファイル（`DPLAYX.dll`、`audio.dll`、`sound.dll`、`Launcher.exe`）を、ゲームのフォルダ（`Incubation.exe` があるフォルダ）に置きます。`audio.dll`、`sound.dll`、`Launcher.exe` は上書きします。
 2. いつもどおり GOG Galaxy やショートカットから起動します。本編・追加作戦のどちらでも日本語になります。
 
-最初に起動したとき、日本語の文章を `%LOCALAPPDATA%\IncubationJP` に用意します。ゲームのファイルは書き換えません。
+`DPLAYX.dll` が日本語化の本体です。ほかの 3 つは、GOG.com 版がいまの Windows で起動しない問題（ランチャーのエラー、起動の途中で止まる、画面が出ずに終わる）の直しで、英語版にも効きます。
 
-外すときは、ゲームのフォルダの `DPLAYX.dll` を消せば英語版に戻ります（`%LOCALAPPDATA%\IncubationJP` も消してかまいません）。
+最初に起動したとき、日本語の文章を `%LOCALAPPDATA%\IncubationJP` に用意します。
 
-ゲームが起動の途中で止まるときは、zip の「起動しないとき」フォルダの `audio.dll` と `sound.dll` に差し替えてください（元のファイルは控えておいてください）。
+外すときは、ゲームのフォルダの `DPLAYX.dll` を消せば英語版に戻ります。GOG.com 版のファイルにすべて戻すときは、そのあと GOG Galaxy でファイルの検証・修復をします。
 
 配布物には原作のプログラムやデータは入っていません。
 
