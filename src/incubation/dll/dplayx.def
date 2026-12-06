@@ -1,0 +1,13 @@
+LIBRARY DPLAYX
+EXPORTS
+    DirectPlayCreate=fwd_DirectPlayCreate @1
+    DirectPlayEnumerateA=fwd_DirectPlayEnumerateA @2
+    DirectPlayEnumerateW=fwd_DirectPlayEnumerateW @3
+    DirectPlayLobbyCreateA=fwd_DirectPlayLobbyCreateA @4
+    DirectPlayLobbyCreateW=fwd_DirectPlayLobbyCreateW @5
+    DllCanUnloadNow=fwd_DllCanUnloadNow PRIVATE
+    DllGetClassObject=fwd_DllGetClassObject PRIVATE
+    DllRegisterServer=fwd_DllRegisterServer PRIVATE
+    DirectPlayEnumerate=fwd_DirectPlayEnumerate @9
+    DllUnregisterServer=fwd_DllUnregisterServer PRIVATE
+    gdwDPlaySPRefCount=gdwDPlaySPRefCount_ @11 DATA
