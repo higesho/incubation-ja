@@ -22,7 +22,7 @@
 <h1>インキュベーション 日本語化MOD</h1>
 <p class="tag">GOG.com 版の「Battle Isle Incubation」を日本語で遊べるようにする、非公式のファンメイドMODです。
 本編「Incubation: Time Is Running Out」と追加作戦「The Wilderness Missions」の両方で、メニューや設定、作戦説明と勝利・敗北の条件、ヒント、ブラットの日誌、武器や装備の名前と説明、兵や敵の名前、エピローグまで、ゲームの中の文章を日本語にしています。
-ゲームのフォルダにファイルを1つ置くだけで日本語になり、消せば英語に戻ります。</p>
+ゲームのフォルダにファイルを置くだけで日本語になり、日本語化の本体を消せば英語に戻ります。</p>
 <p><a class="dl" href="https://github.com/higesho/incubation-ja/releases/latest">ダウンロード（GitHub）</a></p>
 </section>
 
@@ -50,26 +50,24 @@
 
 <div class="text">
 <h2>入れ方</h2>
+<p>GOG.com 版はそのままでは、いまの Windows で起動しないことがあります（ランチャーのエラー、起動の途中で止まる、画面が出ずに終わる）。
+zip には日本語化の本体のほかに、その原因になっている GOG.com 版のファイルの代わりが入っています。</p>
+<ul>
+<li><code>DPLAYX.dll</code> … 日本語化の本体</li>
+<li><code>audio.dll</code>、<code>sound.dll</code>、<code>Launcher.exe</code> … いまの Windows で起動できるようにする直し（英語版にも効きます）</li>
+</ul>
 <ol>
-<li>ダウンロードした <code>Incubation_JP.zip</code> の中の <code>DPLAYX.dll</code> を、ゲームのフォルダ（<code>Incubation.exe</code> があるフォルダ）に置きます。元からあるファイルを上書きすることはありません。</li>
+<li>ダウンロードした <code>Incubation_JP.zip</code> の中の 4 つのファイルを、ゲームのフォルダ（<code>Incubation.exe</code> があるフォルダ）に置きます。<code>audio.dll</code>、<code>sound.dll</code>、<code>Launcher.exe</code> は上書きします。</li>
 <li>いつもどおり GOG Galaxy やショートカットから起動します。本編・追加作戦（The Wilderness Missions）のどちらで起動しても日本語になります。</li>
 </ol>
-<p>最初に起動したとき、日本語の文章を <code>%LOCALAPPDATA%\IncubationJP</code> に用意します。ゲームのファイルは書き換えません。</p>
+<p>最初に起動したとき、日本語の文章を <code>%LOCALAPPDATA%\IncubationJP</code> に用意します。ゲームのフォルダのファイルは、置いた 4 つのほかは書き換えません。</p>
 
 <h2>外し方</h2>
 <ul>
-<li>ゲームのフォルダの <code>DPLAYX.dll</code> を消します。</li>
+<li>英語に戻すときは、ゲームのフォルダの <code>DPLAYX.dll</code> を消します。ほかの 3 つは英語版を起動するための直しなので、そのまま残してかまいません。</li>
+<li>GOG.com 版のファイルにすべて戻すときは、<code>DPLAYX.dll</code> を消してから、GOG Galaxy でファイルの検証・修復をします。</li>
 <li><code>%LOCALAPPDATA%\IncubationJP</code> のフォルダも消してかまいません。</li>
 </ul>
-
-<h2>起動しないとき</h2>
-<p>GOG.com 版は、音楽を鳴らす <code>audio.dll</code> と <code>sound.dll</code> のせいで、いまの Windows では起動の途中で止まることがあります。
-そのときは、zip の「起動しないとき」フォルダの <code>audio.dll</code> と <code>sound.dll</code> に差し替えてください。日本語化を入れていない英語版でも使えます。</p>
-<ol>
-<li>ゲームのフォルダにある <code>audio.dll</code> と <code>sound.dll</code> を、別の場所にコピーして控えておきます。</li>
-<li>「起動しないとき」フォルダの <code>audio.dll</code> と <code>sound.dll</code> を、ゲームのフォルダに上書きします。</li>
-</ol>
-<p>ゲームのフォルダの <code>music</code> の曲を、場面に合わせて鳴らします。元に戻すときは、控えたファイルを戻すか、GOG Galaxy でファイルの検証・修復をしてください。</p>
 
 <h2>遊ぶときの注意</h2>
 <ul>
@@ -81,6 +79,7 @@
 
 <h2>更新履歴</h2>
 <ul>
+<li>v1.1（2026-12-06）: GOG.com 版がいまの Windows で起動しない問題の直し（audio.dll、sound.dll、Launcher.exe）を入れ方に加えました</li>
 <li>v1.0（2026-12-06）: 最初の版</li>
 </ul>
 
